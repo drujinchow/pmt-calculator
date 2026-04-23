@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinMortgage – Property Mirroring Tool</title>
+  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; font-family: 'Albert Sans', sans-serif; background: #F7F8FA; color: #3D3D3D; }
+    input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 4px; cursor: pointer; outline: none; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #fff; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.2); border: 2.5px solid var(--thumb, #E28221); margin-top: -8px; }
+    input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.2); border: 2.5px solid var(--thumb, #E28221); }
+    #header { background: #fff; border-bottom: 3px solid #E28221; padding: 14px 28px; }
+    #header-inner { max-width: 900px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; }
+    #step-rail { background: #fff; border-bottom: 1px solid #E4EAF0; padding: 16px 20px 0; }
+    #step-rail-inner { max-width: 900px; margin: 0 auto; }
+    #progress-wrap { height: 3px; background: #E4EAF0; border-radius: 2px; margin-bottom: 16px; overflow: hidden; }
+    #progress-bar { height: 100%; background: #E28221; border-radius: 2px; transition: width 0.3s; width: 0; }
+    #step-dots { display: flex; justify-content: space-between; }
+    .sdot { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 1; cursor: pointer; transition: transform 0.15s; }
+    .sdot:hover { transform: scale(1.07); }
+    .sdot-circle { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; border: 2.5px solid #E4EAF0; background: #F7F8FA; color: #8A9BAE; transition: all 0.2s; }
+    .sdot-circle.done { background: #E28221; border-color: #E28221; color: #fff; }
+    .sdot-circle.cur  { background: #fff; border-color: #E28221; color: #E28221; box-shadow: 0 0 0 4px rgba(226,130,33,0.13); }
+    .sdot-label { font-size: 10px; font-weight: 500; color: #8A9BAE; text-align: center; line-height: 1.2; max-width: 72px; padding-bottom: 10px; border-bottom: 3px solid transparent; }
+    .sdot-label.cur  { font-weight: 700; color: #E28221; border-bottom-color: #E28221; }
+    .sdot-label.done { color: #515151; }
+    #content { padding: 32px 20px 110px; display: flex; justify-content: center; }
+    #content-inner { width: 100%; max-width: 900px; }
+    .step-hdr { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+    .step-icon { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .card { background: #fff; border-radius: 16px; border: 1px solid #E4EAF0; padding: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+    .card-sm { background: #fff; border-radius: 14px; border: 1px solid #E4EAF0; padding: 20px; }
+    .rcol { display: flex; flex-direction: column; gap: 14px; }
+    .sl-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+    .sl-lbl { font-size: 13px; font-weight: 600; color: #515151; text-transform: uppercase; letter-spacing: 0.05em; }
+    .sl-val { font-size: 28px; font-weight: 800; color: #3D3D3D; }
+    .sl-sub { font-size: 12px; color: #8A9BAE; margin: 6px 0 0; }
+    .sl-note { font-size: 12px; font-weight: 600; margin: 6px 0 0; }
+    .pill-row { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+    .pbtn { padding: 7px 13px; border-radius: 20px; cursor: pointer; border: 1.5px solid #E4EAF0; background: #fff; font-size: 12px; font-weight: 700; color: #8A9BAE; font-family: inherit; transition: all 0.15s; }
+    .sbtn { flex: 1; padding: 9px 4px; border-radius: 10px; cursor: pointer; border: 2px solid #E4EAF0; background: #fff; font-size: 13px; font-weight: 700; color: #8A9BAE; font-family: inherit; transition: all 0.15s; }
+    .drow { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid #E4EAF0; }
+    .drow:last-child { border-bottom: none; }
+    .drow-l { font-size: 13px; color: #8A9BAE; }
+    .drow-v { font-size: 14px; font-weight: 700; }
+    .vpill { border-radius: 10px; padding: 12px 16px; }
+    .vpill-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 3px; }
+    .vpill-val { font-size: 18px; font-weight: 800; color: #3D3D3D; }
+    .vpill-val.lg { font-size: 24px; }
+    #bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #E4EAF0; padding: 14px 24px; z-index: 100; box-shadow: 0 -4px 20px rgba(0,0,0,0.08); }
+    #bn-inner { max-width: 900px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; }
+    #sum-pills { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .spill { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
+    #nav-btns { display: flex; gap: 10px; align-items: center; }
+    .nbtn { padding: 11px 22px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 700; font-family: inherit; transition: all 0.18s; border: none; }
+    .nbtn:hover { opacity: 0.88; transform: translateY(-1px); }
+    .nbtn-back { border: 2px solid #E4EAF0 !important; background: #fff !important; color: #515151 !important; }
+    .nbtn-dis { background: #E4EAF0 !important; color: #8A9BAE !important; cursor: not-allowed !important; box-shadow: none !important; transform: none !important; opacity: 1 !important; }
+    .err-box { margin-top: 12px; padding: 10px 14px; background: #FDECEA; border: 1px solid rgba(229,32,37,0.4); border-radius: 8px; font-size: 12px; color: #E52025; }
+    .amort-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .amort-tbl th { padding: 9px 14px; font-size: 10px; font-weight: 700; color: #fff; text-transform: uppercase; letter-spacing: 0.05em; }
+    .amort-tbl td { padding: 10px 14px; }
+    .amort-row:hover td { background: #FDF3E7 !important; }
+    #report-overlay { display: none; position: fixed; inset: 0; z-index: 999; background: rgba(30,30,40,0.55); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 24px; }
+    #report-overlay.open { display: flex; }
+    #report-modal { background: #F0F0F0; border-radius: 4px; width: 100%; max-width: 800px; box-shadow: 0 24px 80px rgba(0,0,0,0.25); overflow: hidden; max-height: 94vh; overflow-y: auto; }
+    .rp { background: #fff; padding: 44px 52px; margin-bottom: 8px; display: flex; flex-direction: column; min-height: 560px; position: relative; }
+    .rp-last { margin-bottom: 0; }
+    .rp-toolbar { background: #fff; border-bottom: 1px solid #E4EAF0; padding: 12px 20px; display: flex; gap: 10px; align-items: center; position: sticky; top: 0; z-index: 20; }
+    .rg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .rcell { background: #F7F8FA; border-radius: 10px; padding: 14px 16px; border: 1px solid #E4EAF0; }
+    .rcell-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+    .rcell-val { font-size: 16px; font-weight: 800; }
+    #name-panel { background: #fff; border-radius: 16px; border: 1px solid rgba(226,130,33,0.4); padding: 24px 28px; margin-top: 16px; box-shadow: 0 2px 12px rgba(226,130,33,0.1); }
+    .ninput { width: 100%; padding: 12px 16px; border-radius: 10px; border: 2px solid #E4EAF0; font-size: 15px; font-weight: 600; color: #3D3D3D; font-family: inherit; outline: none; transition: border-color 0.2s, background 0.2s; }
+    .ninput:focus { border-color: #E28221; background: #FDF3E7; }
+
+    /* ── Print / PDF ── */
+    @media print {
+      @page { margin: 10mm 12mm; size: A4 portrait; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      #header, #step-rail, #content, #bottom-nav { display: none !important; }
+      body { background: #fff !important; }
+      #report-overlay { position: static !important; display: block !important; background: none !important; backdrop-filter: none !important; padding: 0 !important; }
+      #report-modal { max-height: none !important; overflow: visible !important; box-shadow: none !important; border-radius: 0 !important; width: 100% !important; max-width: 100% !important; background: #fff !important; }
+      .rp { padding: 16mm 14mm !important; margin: 0 !important; min-height: 0 !important; page-break-after: always !important; break-after: page !important; box-shadow: none !important; border: none !important; }
+      .rp-last { page-break-after: avoid !important; break-after: avoid !important; }
+      .no-print, .rp-toolbar { display: none !important; }
+      .sc-grid { display: grid !important; grid-template-columns: 1fr 1fr 1fr !important; gap: 10px !important; }
+      .rp-twocol { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 20px !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="header">
+  <div id="header-inner">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:10px;font-weight:700;color:#447F8B;background:#EBF3F5;padding:3px 10px;border-radius:20px;letter-spacing:0.07em">FinGroup</span>
+      <span style="color:#E4EAF0">›</span>
+      <span style="font-size:15px;font-weight:800;color:#E28221">Fin<span style="color:#3D3D3D">Mortgage</span></span>
+    </div>
+    <span style="font-size:12px;font-weight:700;color:#E28221">Property Mirroring Tool</span>
+    <span style="font-size:12px;color:#8A9BAE">The Healthcare Specialists</span>
+  </div>
+</div>
+
+<div id="step-rail">
+  <div id="step-rail-inner">
+    <div id="progress-wrap"><div id="progress-bar"></div></div>
+    <div id="step-dots"></div>
+  </div>
+</div>
+
+<div id="content">
+  <div id="content-inner">
+    <div id="step-hdr" class="step-hdr"></div>
+    <div id="step-body"></div>
+  </div>
+</div>
+
+<div id="bottom-nav">
+  <div id="bn-inner">
+    <div id="sum-pills"></div>
+    <div id="nav-btns"></div>
+  </div>
+</div>
+
+<div id="report-overlay">
+  <div id="report-modal"></div>
+</div>
+
+<script>
+var C = {
+  or:'#E28221', te:'#447F8B', dk:'#3D3D3D', mi:'#515151',
+  mu:'#8A9BAE', li:'#E4EAF0', bg:'#F7F8FA', wh:'#FFFFFF',
+  re:'#E52025', gr:'#12AE39', pu:'#6F5FBC',
+  orL:'#FDF3E7', teL:'#EBF3F5', grL:'#EBF8EE', reL:'#FDECEA'
+};
+
+var S = { step:1, name:'', age:45, pv:3000000, cl:500000, ltv:55, lr:1.50, dr:4.50 };
+
+var STEPS = [
+  {id:1,label:'Age of Borrower',        icon:'👤',color:C.pu},
+  {id:2,label:'Property Value',          icon:'🏠',color:C.te},
+  {id:3,label:'Current Loan Outstanding',icon:'🏦',color:C.re},
+  {id:4,label:'New Loan-to-Value',       icon:'📊',color:C.or},
+  {id:5,label:'Fixed Interest Rate',     icon:'💹',color:C.or},
+  {id:6,label:'Excess Capital to Deploy',icon:'💰',color:C.gr},
+  {id:7,label:'Deployed Returns',        icon:'📈',color:C.gr},
+  {id:8,label:'Total Arbitrage',         icon:'⚡',color:C.or},
+  {id:9,label:'Amortisation Table',      icon:'🗓️',color:C.te}
+];
+
+function ff(n) {
+  var a = Math.abs(Math.round(n));
+  return (n<0?'−$':'$') + a.toLocaleString('en-SG');
+}
+function fk(n) {
+  return n>=1e6?'$'+(n/1e6).toFixed(2)+'M':n>=1000?'$'+(n/1000).toFixed(0)+'K':'$'+n;
+}
+
+function amort(P, rate, yrs) {
+  if (P<=0||yrs<=0) return {pmt:0, sched:[]};
+  var r=rate/100/12, n=Math.max(1,Math.round(yrs*12));
+  var pmt = r===0 ? P/n : P*(r*Math.pow(1+r,n))/(Math.pow(1+r,n)-1);
+  var bal=P, sched=[];
+  for (var m=1;m<=Math.min(n,24);m++) {
+    var interest=bal*r, princ=pmt-interest;
+    bal=Math.max(0,bal-princ);
+    sched.push({m:m,pmt:pmt,int:interest,pr:princ,bal:bal});
+  }
+  return {pmt:pmt, sched:sched};
+}
+
+function calc() {
+  var ten = Math.max(1, 75-S.age);
+  var nl  = S.pv * S.ltv/100;
+  var ex  = Math.max(0, nl-S.cl);
+  var ar  = ex * S.dr/100;
+  var a   = amort(nl, S.lr, ten);
+  var y1i = a.sched.filter(function(m){return m.m<=12;}).reduce(function(s,m){return s+m.int;},0);
+  var y2i = a.sched.filter(function(m){return m.m>=13&&m.m<=24;}).reduce(function(s,m){return s+m.int;},0);
+  var ti  = y1i+y2i, tr=ar*2, ta=tr-ti;
+  var pos = ta>=0;
+  var ny  = ex>0 ? ((ta/2)/ex)*100 : 0;
+  return {ten:ten,nl:nl,ex:ex,ar:ar,pmt:a.pmt,sched:a.sched,y1i:y1i,y2i:y2i,ti:ti,tr:tr,ta:ta,pos:pos,ny:ny,phmo:(ta/2)/12};
+}
+
+function err3() {
+  var d=calc();
+  if(S.cl>=S.pv) return 'Loan cannot exceed property value';
+  if(d.nl<S.cl) return 'New loan '+fk(d.nl)+' < current loan '+fk(S.cl);
+  return null;
+}
+
+function canAdv() { return S.step!==3 || !err3(); }
+
+function drow(l,v,col,bold) {
+  return '<div class="drow"><span class="drow-l"'+(bold?' style="font-weight:600"':'')+'>'+l+'</span>'
+    +'<span class="drow-v" style="color:'+col+';font-size:'+(bold?'17px':'14px')+';font-weight:'+(bold?800:700)+'">'+v+'</span></div>';
+}
+function vpill(l,v,acc,lg) {
+  return '<div class="vpill" style="background:'+acc+'12;border:1px solid '+acc+'35">'
+    +'<div class="vpill-lbl" style="color:'+acc+'">'+l+'</div>'
+    +'<div class="vpill-val'+(lg?' lg':'')+'">'+v+'</div></div>';
+}
+function sliderDisp(key,val) {
+  if(key==='age')return val+' yrs';
+  if(key==='pv') return fk(val);
+  if(key==='cl') return fk(val);
+  if(key==='ltv')return val+'%';
+  if(key==='lr') return parseFloat(val).toFixed(2)+'%';
+  if(key==='dr') return parseFloat(val).toFixed(1)+'%';
+  return val;
+}
+function sliderLive(el) {
+  var key=el.getAttribute('data-key'), acc=el.getAttribute('data-acc'), val=parseFloat(el.value);
+  S[key]=val;
+  var pct=((val-parseFloat(el.min))/(parseFloat(el.max)-parseFloat(el.min)))*100;
+  el.style.background='linear-gradient(to right,'+acc+' '+pct+'%,#E4EAF0 '+pct+'%)';
+  var d=document.getElementById(el.id+'-disp');
+  if(d) d.textContent=sliderDisp(key,val);
+  renderNav();
+}
+function slider(id,lbl,val,min,max,step,disp,sub,note,acc,key) {
+  var pct=((val-min)/(max-min))*100;
+  return '<div><div class="sl-top"><span class="sl-lbl">'+lbl+'</span><span id="'+id+'-disp" class="sl-val">'+disp+'</span></div>'
+    +'<input id="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'"'
+    +' data-key="'+key+'" data-acc="'+acc+'"'
+    +' style="--thumb:'+acc+';background:linear-gradient(to right,'+acc+' '+pct+'%,#E4EAF0 '+pct+'%)"'
+    +' oninput="sliderLive(this)" onchange="render()">'
+    +(sub?'<p class="sl-sub">'+sub+'</p>':'')    +(note?'<p class="sl-note" style="color:'+acc+'">'+note+'</p>':'')    +'</div>';
+}
+
+// Step 1
+function s1(d) {
+  var sub = S.age<60?'✓ Good borrowing horizon':S.age<70?'⚠️ Max tenure reducing':'⚠️ Tenure is limited';
+  return '<div class="two-col">'
+    +'<div class="card">'+slider('sl_age','Age of Borrower',S.age,21,75,1,S.age+' yrs',sub,'Max tenure: '+d.ten+' years',C.pu,'age')
+    +'<div class="pill-row">'+[35,40,45,50,55,60,65].map(function(v){
+      return '<button class="pbtn" onclick="upd(\'age\','+v+')" style="'+(S.age===v?'border-color:'+C.pu+';background:'+C.pu+'18;color:'+C.pu:'')+'">'+v+'</button>';
+    }).join('')+'</div></div>'
+    +'<div class="rcol">'
+    +'<div class="card-sm" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'
+    +vpill('Age',S.age+' years',C.pu,1)+vpill('Max Tenure',d.ten+' years',C.te,1)
+    +vpill('Tenure Cap','75 − Age',C.mu)+vpill('Status',S.age<=65?'Active':'Senior',S.age<=65?C.gr:C.or)
+    +'</div>'
+    +'<div style="background:'+C.pu+'10;border-radius:14px;border:1px solid '+C.pu+'30;padding:16px 18px;font-size:13px;color:'+C.pu+';line-height:1.7">'
+    +'<strong>Tenure rule:</strong> Max tenure = 75 − borrower\'s age. At age '+S.age+', maximum is <strong>'+d.ten+' years</strong>.</div>'
+    +'</div></div>';
+}
+
+// Step 2
+function s2(d) {
+  return '<div class="two-col">'
+    +'<div class="card">'+slider('sl_pv','Property Value',S.pv,1000000,10000000,100000,fk(S.pv),'Full value: '+ff(S.pv),'',C.te,'pv')
+    +'<div class="pill-row">'+[1500000,2000000,3000000,5000000,8000000].map(function(v){
+      var lbl=v>=1e6?'$'+(v/1e6)+'M':'$'+(v/1000)+'K';
+      return '<button class="pbtn" onclick="upd(\'pv\','+v+')" style="'+(S.pv===v?'border-color:'+C.te+';background:'+C.teL+';color:'+C.te:'')+'">'+lbl+'</button>';
+    }).join('')+'</div></div>'
+    +'<div class="rcol"><div class="card-sm" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'
+    +vpill('Property Value',ff(S.pv),C.te,1)+vpill('Max LTV (55%)',ff(S.pv*0.55),C.or,1)
+    +vpill('Max Loan (75%)',ff(S.pv*0.75),C.mu)+vpill('Tenure',d.ten+' yrs',C.pu)
+    +'</div>'
+    +'<div style="background:'+C.teL+';border-radius:14px;border:1px solid '+C.te+'30;padding:16px 18px;font-size:13px;color:'+C.te+';line-height:1.7">'
+    +'<strong>Reminder:</strong> Loan is based on the lower of purchase price or market valuation. The bank will conduct a fresh valuation for refinancing.</div>'
+    +'</div></div>';
+}
+
+// Step 3
+function s3(d) {
+  var e=err3(), ltvp=((S.cl/S.pv)*100).toFixed(1);
+  var sub=S.cl===0?'✓ Property is fully paid up':ltvp+'% of property value';
+  return '<div class="two-col">'
+    +'<div class="card" style="border-color:'+(e?C.re:C.li)+'">'
+    +slider('sl_cl','Current Loan Outstanding',S.cl,0,5000000,50000,fk(S.cl),sub,'',e?C.re:C.te,'cl')
+    +(e?'<div class="err-box">⚠️ '+e+'</div>':'')
+    +'<div class="pill-row">'+[0,200000,500000,1000000,2000000].map(function(v){
+      return '<button class="pbtn" onclick="upd(\'cl\','+v+')" style="'+(S.cl===v?'border-color:'+C.te+';background:'+C.teL+';color:'+C.te:'')+'">'+(!v?'$0':fk(v))+'</button>';
+    }).join('')+'</div></div>'
+    +'<div class="rcol"><div class="card-sm">'
+    +drow('Property Value',ff(S.pv),C.te)+drow('Current Loan',ff(S.cl),C.re)
+    +drow('Current Equity',ff(S.pv-S.cl),C.gr)+drow('Current LTV',ltvp+'%',C.mi)
+    +'</div>'
+    +'<div style="background:'+C.grL+';border-radius:14px;border:1px solid '+C.gr+'30;padding:16px 18px;font-size:13px;color:#1B5E20;line-height:1.7">'
+    +'<strong>Available equity:</strong> '+ff(S.pv-S.cl)+' — this is the pool we can gear up against.</div>'
+    +'</div></div>';
+}
+
+// Step 4
+function s4(d) {
+  var ex=S.cl/S.pv*100, nw=(d.nl-S.cl)/S.pv*100, eq=100-d.nl/S.pv*100;
+  return '<div class="two-col">'
+    +'<div class="card">'+slider('sl_ltv','New Loan-to-Value',S.ltv,20,75,1,S.ltv+'%','55% is the typical sweet spot for most clients','New loan amount → '+ff(d.nl),C.or,'ltv')
+    +'<div style="display:flex;gap:8px;margin-top:20px">'
+    +[20,35,45,55,65,75].map(function(v){
+      return '<button class="sbtn" onclick="upd(\'ltv\','+v+')" style="border-color:'+(S.ltv===v?C.or:C.li)+';background:'+(S.ltv===v?C.orL:C.wh)+';color:'+(S.ltv===v?C.or:C.mu)+'">'+v+'%</button>';
+    }).join('')+'</div></div>'
+    +'<div class="rcol"><div class="card-sm">'
+    +'<div style="font-size:11px;font-weight:700;color:'+C.mi+';text-transform:uppercase;letter-spacing:0.07em;margin-bottom:14px">Loan Structure</div>'
+    +'<div style="height:16px;border-radius:8px;overflow:hidden;display:flex;margin-bottom:10px">'
+    +'<div style="flex:'+ex+';background:'+C.re+';opacity:0.7"></div>'
+    +'<div style="flex:'+nw+';background:'+C.or+'"></div>'
+    +'<div style="flex:'+eq+';background:'+C.li+'"></div></div>'
+    +'<div style="display:flex;gap:14px;font-size:11px;margin-bottom:16px"><span style="color:'+C.re+'">■ Existing loan</span><span style="color:'+C.or+'">■ Gear-up</span><span style="color:'+C.mu+'">■ Equity</span></div>'
+    +drow('Current loan',ff(S.cl),C.re)+drow('Gear-up amount',ff(d.nl-S.cl),C.or)
+    +drow('New total loan',ff(d.nl),C.dk)+drow('Remaining equity',ff(S.pv-d.nl),C.gr)
+    +'</div></div></div>';
+}
+
+// Step 5
+function s5(d) {
+  return '<div class="two-col">'
+    +'<div class="card">'+slider('sl_lr','Fixed Interest Rate (p.a.)',S.lr,0.5,3.5,0.05,S.lr.toFixed(2)+'%','Typical 2-year fixed rate range: 1.5%–2.5%','Annual interest = '+ff(d.nl*S.lr/100),C.or,'lr')
+    +'<div style="display:flex;gap:8px;margin-top:20px">'
+    +[1.25,1.50,1.75,2.00].map(function(v){
+      return '<button class="sbtn" onclick="upd(\'lr\','+v+')" style="border-color:'+(S.lr===v?C.or:C.li)+';background:'+(S.lr===v?C.orL:C.wh)+';color:'+(S.lr===v?C.or:C.mu)+'">'+v.toFixed(2)+'%</button>';
+    }).join('')+'</div></div>'
+    +'<div class="rcol"><div class="card-sm">'
+    +'<div style="font-size:11px;font-weight:700;color:'+C.mi+';text-transform:uppercase;letter-spacing:0.07em;margin-bottom:16px">Amortisation Preview</div>'
+    +drow('Loan amount',ff(d.nl),C.dk)+drow('Rate (fixed, p.a.)',S.lr.toFixed(2)+'%',C.or)
+    +drow('Tenure',d.ten+' years',C.pu)+drow('Monthly repayment',ff(d.pmt),C.te)
+    +drow('Year 1 interest',ff(d.y1i),C.re)+drow('Year 2 interest',ff(d.y2i),C.re)
+    +drow('2-yr total interest',ff(d.ti),C.re)
+    +'</div>'
+    +'<div style="background:'+C.teL+';border-radius:12px;border:1px solid '+C.te+'30;padding:12px 16px;font-size:12px;color:'+C.te+';line-height:1.65">'
+    +'Interest uses <strong>amortisation</strong>, not straight-line. Year 1 is slightly higher than Year 2.</div>'
+    +'</div></div>';
+}
+
+// Step 6
+function s6(d) {
+  return '<div class="two-col">'
+    +'<div class="card">'
+    +'<div style="font-size:12px;font-weight:700;color:'+C.mi+';text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px">Excess Capital to Deploy</div>'
+    +'<div style="font-size:13px;color:'+C.mu+';margin-bottom:20px;line-height:1.65">Automatically calculated — net new capital released after settling the existing loan.</div>'
+    +'<div style="background:linear-gradient(135deg,'+C.or+',#C9711A);border-radius:14px;padding:28px 24px;box-shadow:0 6px 20px '+C.or+'40">'
+    +'<div style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.75);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px">Available to Deploy</div>'
+    +'<div style="font-size:52px;font-weight:800;color:#fff;line-height:1">'+ff(d.ex)+'</div>'
+    +'<div style="font-size:13px;color:rgba(255,255,255,0.7);margin-top:8px">'+ff(d.nl)+' − '+ff(S.cl)+' = '+ff(d.ex)+'</div></div></div>'
+    +'<div class="rcol"><div class="card-sm">'
+    +'<div style="font-size:11px;font-weight:700;color:'+C.mi+';text-transform:uppercase;letter-spacing:0.07em;margin-bottom:14px">How We Got Here</div>'
+    +drow('Property value',ff(S.pv),C.te)+drow('New loan ('+S.ltv+'% LTV)',ff(d.nl),C.or)
+    +drow('Less: current loan','('+ff(S.cl)+')',C.re)+drow('= Excess capital',ff(d.ex),C.or,1)
+    +'</div>'
+    +'<div style="background:'+C.orL+';border-radius:12px;border:1px solid '+C.or+'30;padding:14px 16px;font-size:13px;color:#7F3F00;line-height:1.65">'
+    +'This '+ff(d.ex)+' is deployed into fixed income at '+S.dr.toFixed(1)+'%. It costs '+S.lr.toFixed(2)+'% p.a. to hold — the spread is your <strong>phantom rent</strong>.</div>'
+    +'</div></div>';
+}
+
+// Step 7
+function s7(d) {
+  var ai=d.nl*S.lr/100;
+  return '<div class="two-col">'
+    +'<div class="card">'+slider('sl_dr','Deployed Returns (p.a.)',S.dr,3.5,10,0.1,S.dr.toFixed(1)+'%','Conservative fixed income: bonds, structured deposits, endowments','Annual income = '+ff(d.ar),C.gr,'dr')
+    +'<div style="display:flex;gap:8px;margin-top:20px">'
+    +[4.0,4.5,5.0,5.5,6.0].map(function(v){
+      return '<button class="sbtn" onclick="upd(\'dr\','+v+')" style="border-color:'+(S.dr===v?C.gr:C.li)+';background:'+(S.dr===v?C.grL:C.wh)+';color:'+(S.dr===v?C.gr:C.mu)+';font-size:12px">'+v.toFixed(1)+'%</button>';
+    }).join('')+'</div></div>'
+    +'<div class="rcol"><div class="card-sm">'
+    +'<div style="font-size:11px;font-weight:700;color:'+C.mi+';text-transform:uppercase;letter-spacing:0.07em;margin-bottom:16px">Annual Return Preview</div>'
+    +drow('Capital deployed',ff(d.ex),C.or)+drow('Return rate',S.dr.toFixed(1)+'% p.a.',C.gr)
+    +drow('Borrowing cost',S.lr.toFixed(2)+'% p.a.',C.re)
+    +drow('Spread',(S.dr-S.lr).toFixed(2)+'% p.a.',d.pos?C.gr:C.re)
+    +drow('Annual income',ff(d.ar),C.gr)+drow('Annual interest cost','('+ff(ai)+')',C.re)
+    +drow('Annual NET (pre-amort)',ff(d.ar-ai),d.pos?C.or:C.re)
+    +'</div></div></div>';
+}
+
+// Step 8
+function s8(d) {
+  var gbg=d.pos?'linear-gradient(135deg,'+C.or+',#B86A10)':'linear-gradient(135deg,'+C.re+',#A01015)';
+  var gsh=d.pos?'0 10px 36px '+C.or+'45':'0 10px 36px '+C.re+'45';
+  var rows=[
+    {yr:'Year 1',mo:'Months 1–12', i:d.y1i, r:d.ar, a:d.ar-d.y1i, cu:d.ar-d.y1i},
+    {yr:'Year 2',mo:'Months 13–24',i:d.y2i, r:d.ar, a:d.ar-d.y2i, cu:d.ta}
+  ];
+  return '<div style="display:flex;flex-direction:column;gap:16px">'
+    +'<div style="background:'+gbg+';border-radius:16px;padding:32px 36px;box-shadow:'+gsh+'">'
+    +'<div style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.7);text-transform:uppercase;letter-spacing:0.12em;margin-bottom:8px">Total Arbitrage — First 2 Years (Amortised Interest)</div>'
+    +'<div style="font-size:60px;font-weight:800;color:#fff;line-height:1;letter-spacing:-0.02em">'+(d.pos?'+':'')+ff(d.ta)+'</div>'
+    +'<div style="margin-top:18px;display:flex;gap:32px;flex-wrap:wrap">'
+    +[['Year 1 net',ff(d.ar-d.y1i)],['Year 2 net',ff(d.ar-d.y2i)],['Monthly income',ff(d.phmo)],['Net yield p.a.',d.ny.toFixed(2)+'%']].map(function(x){
+      return '<div><div style="font-size:10px;color:rgba(255,255,255,0.65);text-transform:uppercase;letter-spacing:0.08em">'+x[0]+'</div><div style="font-size:20px;font-weight:700;color:#fff">'+x[1]+'</div></div>';
+    }).join('')+'</div>'
+    +'<div style="margin-top:14px;font-size:12px;color:rgba(255,255,255,0.6);font-style:italic">Phantom rent — no tenant, no agent, no maintenance calls</div></div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px">'
+    +[
+      {l:'Total Interest Paid (2yr)',   v:'('+ff(d.ti)+')',              a:C.re,bg:C.reL},
+      {l:'Total Returns Earned (2yr)',  v:ff(d.tr),                      a:C.gr,bg:C.grL},
+      {l:'Net Arbitrage (2yr)',         v:(d.pos?'+':'')+ff(d.ta),       a:C.or,bg:C.orL},
+      {l:'Monthly Repayment',           v:ff(d.pmt),                     a:C.te},
+      {l:'Excess Capital Deployed',     v:ff(d.ex),                      a:C.or},
+      {l:'Net Yield on Capital',        v:d.ny.toFixed(2)+'% p.a.',      a:d.pos?C.gr:C.re}
+    ].map(function(x){
+      return '<div style="background:'+(x.bg||C.wh)+';border:1px solid '+x.a+'30;border-radius:12px;padding:16px">'
+        +'<div style="font-size:10px;font-weight:700;color:'+x.a+';text-transform:uppercase;letter-spacing:0.07em;margin-bottom:4px">'+x.l+'</div>'
+        +'<div style="font-size:18px;font-weight:800;color:'+C.dk+'">'+x.v+'</div></div>';
+    }).join('')+'</div>'
+    +'<div style="background:'+C.wh+';border-radius:14px;border:1px solid '+C.li+';overflow:hidden">'
+    +'<div style="background:'+C.or+';padding:13px 18px;display:flex;align-items:center;gap:8px">'
+    +'<span style="font-size:13px;font-weight:700;color:#fff;text-transform:uppercase;letter-spacing:0.05em">Year-by-Year Summary</span>'
+    +'<span style="margin-left:auto;font-size:11px;color:rgba(255,255,255,0.75);font-style:italic">Interest via amortisation · '+d.ten+'-year tenure</span></div>'
+    +'<table style="width:100%;border-collapse:collapse;font-size:13px"><thead>'
+    +'<tr style="border-bottom:2px solid '+C.li+'">'+['Year','Period','Interest (Amort.)','Returns Earned','Net Arbitrage','Cumulative'].map(function(h,i){
+      return '<th style="padding:10px 14px;text-align:'+(i<2?'left':'right')+';font-size:10px;font-weight:700;color:'+C.te+';text-transform:uppercase;letter-spacing:0.06em">'+h+'</th>';
+    }).join('')+'</tr></thead><tbody>'
+    +rows.map(function(r,i){
+      return '<tr style="background:'+(i%2===0?C.bg:C.wh)+';border-bottom:1px solid '+C.li+'">'
+        +'<td style="padding:13px 14px;font-weight:700;color:'+C.or+';font-size:14px">'+r.yr+'</td>'
+        +'<td style="padding:13px 14px;font-size:12px;color:'+C.mu+'">'+r.mo+'</td>'
+        +'<td style="padding:13px 14px;text-align:right;color:'+C.re+';font-weight:600">('+ff(r.i)+')</td>'
+        +'<td style="padding:13px 14px;text-align:right;color:'+C.gr+';font-weight:600">'+ff(r.r)+'</td>'
+        +'<td style="padding:13px 14px;text-align:right;font-weight:700;font-size:15px;color:'+(r.a>=0?C.or:C.re)+'">'+(r.a>=0?'+':'')+ff(r.a)+'</td>'
+        +'<td style="padding:13px 14px;text-align:right;font-weight:700;color:'+(r.cu>=0?C.te:C.re)+'">'+(r.cu>=0?'+':'')+ff(r.cu)+'</td></tr>';
+    }).join('')
+    +'<tr style="background:'+C.or+'10;border-top:2px solid '+C.or+'30">'
+    +'<td colspan="2" style="padding:13px 14px;font-weight:800;color:'+C.or+'">Total — 2 Years</td>'
+    +'<td style="padding:13px 14px;text-align:right;font-weight:700;color:'+C.re+'">('+ff(d.ti)+')</td>'
+    +'<td style="padding:13px 14px;text-align:right;font-weight:700;color:'+C.gr+'">'+ff(d.tr)+'</td>'
+    +'<td style="padding:13px 14px;text-align:right;font-weight:800;font-size:16px;color:'+(d.pos?C.or:C.re)+'">'+(d.pos?'+':'')+ff(d.ta)+'</td>'
+    +'<td></td></tr>'
+    +'</tbody></table></div></div>';
+}
+
+// Step 9
+function s9(d) {
+  var rows = d.sched.map(function(row,i) {
+    var cumI = d.sched.slice(0,i+1).reduce(function(s,m){return s+m.int;},0);
+    var y1e = row.m===12, y2s = row.m===13;
+    var bg = row.m>12 ? (i%2===0?'#F0F7FF':C.wh) : (i%2===0?C.bg:C.wh);
+    var html = '';
+    if (y2s) html += '<tr><td colspan="6" style="padding:7px 14px;font-size:11px;font-weight:700;color:#1F82DA;text-transform:uppercase;letter-spacing:0.06em;background:#1F82DA15">── Year 2 (Months 13–24) ──</td></tr>';
+    html += '<tr class="amort-row" style="background:'+bg+';border-bottom:'+(y1e?'2px solid '+C.or+'50':'1px solid '+C.li)+'">'
+      +'<td style="padding:10px 14px;text-align:center;font-weight:700;color:'+(row.m>12?'#1F82DA':C.or)+';font-size:13px">'+row.m+'</td>'
+      +'<td style="padding:10px 14px;text-align:right;color:'+C.dk+'">'+ff(row.pmt)+'</td>'
+      +'<td style="padding:10px 14px;text-align:right;color:'+C.re+';font-weight:600">('+ff(row.int)+')</td>'
+      +'<td style="padding:10px 14px;text-align:right;color:'+C.gr+'">'+ff(row.pr)+'</td>'
+      +'<td style="padding:10px 14px;text-align:right;color:'+C.mi+'">'+ff(row.bal)+'</td>'
+      +'<td style="padding:10px 14px;text-align:right;color:'+C.re+';font-style:italic">('+ff(cumI)+')</td></tr>';
+    if (y1e) html += '<tr style="background:'+C.or+'12;border-bottom:1px solid '+C.li+'">'
+      +'<td colspan="2" style="padding:8px 14px;font-size:11px;font-weight:700;color:'+C.or+';text-transform:uppercase">↑ Year 1 Total</td>'
+      +'<td style="padding:8px 14px;text-align:right;font-size:12px;font-weight:700;color:'+C.re+'">('+ff(d.y1i)+')</td>'
+      +'<td colspan="3" style="padding:8px 14px;text-align:right;font-size:11px;color:'+C.mu+'">Year 2 → '+ff(d.y2i)+' · 2-yr total → '+ff(d.ti)+'</td></tr>';
+    return html;
+  }).join('');
+
+  var nameVal = S.name.replace(/"/g,'&quot;').replace(/</g,'&lt;');
+  var hasName = S.name.trim().length > 0;
+
+  return '<div style="background:'+C.wh+';border-radius:16px;border:1px solid '+C.li+';overflow:hidden">'
+    +'<div style="background:'+C.te+';padding:16px 22px;display:flex;align-items:center;justify-content:space-between">'
+    +'<span style="font-size:14px;font-weight:700;color:#fff">Monthly Amortisation Schedule — First 24 Months</span>'
+    +'<div style="display:flex;gap:16px">'
+    +'<span style="font-size:12px;color:rgba(255,255,255,0.8)">Loan: '+ff(d.nl)+'</span>'
+    +'<span style="font-size:12px;color:rgba(255,255,255,0.8)">Rate: '+S.lr.toFixed(2)+'% p.a.</span>'
+    +'<span style="font-size:12px;color:rgba(255,255,255,0.8)">Tenure: '+d.ten+' yrs</span>'
+    +'<span style="font-size:12px;color:rgba(255,255,255,0.8)">Monthly: '+ff(d.pmt)+'</span></div></div>'
+    +'<div style="overflow-x:auto;max-height:520px;overflow-y:auto">'
+    +'<table class="amort-tbl"><thead style="position:sticky;top:0;z-index:1">'
+    +'<tr style="background:'+C.te+'">'+['Mo.','Monthly Payment','Interest Portion','Principal Portion','Balance Remaining','Cumul. Interest'].map(function(h,i){
+      return '<th style="text-align:'+(i===0?'center':'right')+'">'+h+'</th>';
+    }).join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'
+    +'<div style="padding:14px 18px;background:'+C.teL+';border-top:1px solid '+C.te+'20;font-size:12px;color:'+C.te+';line-height:1.65">'
+    +'Monthly payment is constant throughout the full '+d.ten+'-year tenure. Year 1 interest ('+ff(d.y1i)+') is slightly higher than Year 2 ('+ff(d.y2i)+').</div></div>'
+    +'<div id="name-panel">'
+    +'<div style="font-size:11px;font-weight:700;color:'+C.or+';text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px">Ready to generate your PMT Report?</div>'
+    +'<div style="font-size:13px;color:'+C.mu+';margin-bottom:16px;line-height:1.6">Enter the client\'s name below, then click <strong style="color:'+C.or+'">Generate Report</strong> to produce a personalised summary.</div>'
+    +'<div style="display:flex;gap:12px;align-items:flex-end">'
+    +'<div style="flex:1"><label style="font-size:11px;font-weight:700;color:'+C.mi+';text-transform:uppercase;letter-spacing:0.06em;display:block;margin-bottom:6px">Client Name</label>'
+    +'<input id="name-inp" class="ninput" type="text" value="'+nameVal+'" placeholder="e.g. Joseph Bong" oninput="nameChange(this.value)" style="border-color:'+(hasName?C.or:C.li)+';background:'+(hasName?C.orL:C.wh)+'" /></div>'
+    +'<button onclick="openReport()" style="margin-bottom:0;padding:13px 26px;border-radius:10px;cursor:'+(hasName?'pointer':'not-allowed')+';border:none;background:'+(hasName?C.or:C.li)+';font-size:14px;font-weight:700;color:'+(hasName?'#fff':C.mu)+';font-family:inherit;box-shadow:'+(hasName?'0 4px 14px '+C.or+'40':'none')+';white-space:nowrap;transition:all 0.2s">'
+    +'📄 Generate Report</button></div></div>';
+}
+
+function nameChange(v) {
+  S.name = v;
+  var inp = document.getElementById('name-inp');
+  if (inp) {
+    var has = v.trim().length > 0;
+    inp.style.borderColor = has ? C.or : C.li;
+    inp.style.background  = has ? C.orL : C.wh;
+  }
+  renderNav();
+}
+
+function upd(key, val) {
+  S[key] = val;
+  render();
+}
+
+// Report
+function openReport() {
+  if (!S.name.trim()) return;
+  var d = calc();
+  var mo = new Date().toLocaleDateString('en-SG',{month:'long',year:'numeric'});
+  var conRate = Math.max(1, S.dr - 1);
+  var optRate = S.dr + 1;
+  var conArb  = d.ex * conRate / 100 * 2 - d.ti;
+  var optArb  = d.ex * optRate  / 100 * 2 - d.ti;
+  var conMo   = conArb / 2 / 12;
+  var optMo   = optArb / 2 / 12;
+  var conNy   = d.ex > 0 ? (conArb/2)/d.ex*100 : 0;
+  var optNy   = d.ex > 0 ? (optArb/2)/d.ex*100 : 0;
+  var spread  = S.dr - S.lr;
+  var equityPct = 100 - S.ltv;
+
+  function ph() {
+    return '<div style="text-align:center;padding:8px 0 14px;border-bottom:2px solid '+C.or+'28;margin-bottom:26px;letter-spacing:0.22em;font-size:8.5px;font-weight:700;color:'+C.or+';text-transform:uppercase">'
+      +'F I N G R O U P &nbsp; S I N G A P O R E &nbsp; · &nbsp; F I N M O R T G A G E &nbsp; D I V I S I O N</div>';
+  }
+  function pf() {
+    return '<div style="margin-top:auto;padding-top:14px;border-top:1px solid '+C.li+';display:flex;justify-content:space-between;font-size:9px;color:'+C.mu+';letter-spacing:0.04em">'
+      +'<span>FinGroup Singapore &nbsp;·&nbsp; Private &amp; Confidential</span>'
+      +'<span>Prepared for '+S.name+' &nbsp;·&nbsp; '+mo+'</span></div>';
+  }
+  function stag(t) {
+    return '<div style="letter-spacing:0.2em;font-size:9.5px;font-weight:700;color:'+C.or+';text-transform:uppercase;margin-bottom:6px">'+t+'</div>';
+  }
+  function shd(t) {
+    return '<div style="font-size:17px;font-weight:800;color:'+C.dk+';margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid '+C.li+'">'+t+'</div>';
+  }
+  function kv(label, val, col) {
+    return '<div style="padding:8px 0;border-bottom:1px solid '+C.li+';display:flex;justify-content:space-between;align-items:baseline;gap:8px">'
+      +'<span style="font-size:9.5px;font-weight:700;color:'+C.mu+';text-transform:uppercase;letter-spacing:0.07em;flex-shrink:0">'+label+'</span>'
+      +'<span style="font-size:12px;font-weight:700;color:'+col+';text-align:right">'+val+'</span></div>';
+  }
+
+  // ── PAGE 1: COVER ─────────────────────────────────────────────────────────
+  var p1 = '<div class="rp">'
+    + ph()
+    + '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 0">'
+    + '<div style="font-size:13px;font-weight:600;color:'+C.mu+';letter-spacing:0.14em;text-transform:uppercase;margin-bottom:20px">Your PMT</div>'
+    + '<div style="font-size:56px;font-weight:800;color:'+C.dk+';line-height:0.95;letter-spacing:-0.03em;margin-bottom:20px">Analysis</div>'
+    + '<div style="width:52px;height:3px;background:'+C.or+';border-radius:2px;margin-bottom:22px"></div>'
+    + '<div style="font-size:12px;color:'+C.mu+';max-width:360px;line-height:1.75;margin-bottom:36px">A personalised summary of your Property Mirroring Tool scenario — your numbers, your property, your projected phantom rent.</div>'
+    + '<div style="font-size:8.5px;font-weight:700;letter-spacing:0.26em;color:'+C.mu+';text-transform:uppercase;margin-bottom:12px">P R E P A R E D &nbsp; E X C L U S I V E L Y &nbsp; F O R</div>'
+    + '<div style="font-size:30px;font-weight:800;color:'+C.dk+';margin-bottom:12px">'+S.name+'</div>'
+    + '<div style="font-size:11px;color:'+C.mu+';letter-spacing:0.04em">'+mo+' &nbsp;·&nbsp; Private &amp; Confidential</div>'
+    + '</div>'
+    + '<div style="border-top:1px solid '+C.li+';padding-top:18px;display:flex;justify-content:space-between;align-items:center">'
+    + '<div><div style="font-size:15px;font-weight:800;color:'+C.or+'">FinGroup</div>'
+    + '<div style="font-size:10px;color:'+C.mu+';margin-top:2px;line-height:1.5">Independent Financial Consultancy<br>for Healthcare Professionals</div></div>'
+    + '<div style="font-size:10px;color:'+C.mu+';text-align:right;line-height:1.6">This document is confidential and prepared<br>solely for the named recipient.</div>'
+    + '</div></div>';
+
+  // ── PAGE 2: YOUR PROFILE ─────────────────────────────────────────────────
+  var p2 = '<div class="rp">'
+    + ph()
+    + stag('Y O U R &nbsp; P R O F I L E')
+    + shd('Property &amp; Loan Structure')
+    + '<div class="rp-twocol" style="display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-bottom:20px">'
+    // Left col: property details
+    + '<div>'
+    + '<div style="font-size:10px;font-weight:700;color:'+C.or+';text-transform:uppercase;letter-spacing:0.09em;margin-bottom:10px">Property Details</div>'
+    + kv('Property Type', 'Residential Property', C.dk)
+    + kv('Market Value', ff(S.pv), C.dk)
+    + kv('Current Loan Outstanding', ff(S.cl), C.re)
+    + kv('Current Equity', ff(S.pv-S.cl), C.gr)
+    + kv('Age / Max Tenure', S.age+' years / '+d.ten+'-year tenure', C.dk)
+    + kv('New LTV', S.ltv+'%', C.or)
+    + '</div>'
+    // Right col: new loan structure
+    + '<div>'
+    + '<div style="font-size:10px;font-weight:700;color:'+C.or+';text-transform:uppercase;letter-spacing:0.09em;margin-bottom:10px">New Loan Structure</div>'
+    + '<table style="width:100%;font-size:11px;border-collapse:collapse">'
+    + '<thead><tr style="background:'+C.bg+'">'
+    + '<th style="text-align:left;padding:7px 8px;font-size:9px;font-weight:700;color:'+C.mi+';text-transform:uppercase;letter-spacing:0.07em">Item</th>'
+    + '<th style="text-align:right;padding:7px 8px;font-size:9px;font-weight:700;color:'+C.mi+';text-transform:uppercase;letter-spacing:0.07em">Amount</th>'
+    + '<th style="text-align:left;padding:7px 8px;font-size:9px;font-weight:700;color:'+C.mi+';text-transform:uppercase;letter-spacing:0.07em">Notes</th>'
+    + '</tr></thead><tbody>'
+    + [
+        ['New Loan Amount',          ff(d.nl),   ff(S.pv)+' × '+S.ltv+'%',      C.or],
+        ['Less: Current Loan',       '('+ff(S.cl)+')', 'Settles existing mortgage', C.re],
+        ['Excess Capital to Deploy', ff(d.ex),   'Net new capital released',       C.or],
+        ['Remaining Equity',         ff(S.pv-d.nl), equityPct+'% retained',       C.gr],
+      ].map(function(r,i) {
+        return '<tr style="background:'+(i%2===0?C.wh:C.bg)+';border-bottom:1px solid '+C.li+'">'
+          +'<td style="padding:8px;font-size:11px;font-weight:600;color:'+C.dk+'">'+r[0]+'</td>'
+          +'<td style="padding:8px;text-align:right;font-size:11px;font-weight:700;color:'+r[3]+'">'+r[1]+'</td>'
+          +'<td style="padding:8px;font-size:9.5px;color:'+C.mu+'">'+r[2]+'</td></tr>';
+      }).join('')
+    + '</tbody></table></div></div>'
+    // Loan cost summary
+    + '<div style="background:'+C.bg+';border-radius:10px;border:1px solid '+C.li+';padding:18px 20px">'
+    + '<div style="font-size:10px;font-weight:700;color:'+C.or+';text-transform:uppercase;letter-spacing:0.09em;margin-bottom:14px">Loan Cost Summary</div>'
+    + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:16px;margin-bottom:14px">'
+    + [
+        ['Fixed Interest Rate', S.lr.toFixed(2)+'% p.a.'],
+        ['Monthly Repayment',   ff(d.pmt)],
+        ['Year 1 Interest (Amortised)', ff(d.y1i)],
+        ['Year 2 Interest (Amortised)', ff(d.y2i)],
+      ].map(function(r) {
+        return '<div><div style="font-size:9px;font-weight:700;color:'+C.mu+';text-transform:uppercase;letter-spacing:0.07em;margin-bottom:4px">'+r[0]+'</div>'
+          +'<div style="font-size:14px;font-weight:800;color:'+C.dk+'">'+r[1]+'</div></div>';
+      }).join('')
+    + '</div>'
+    + '<div style="font-size:10px;color:'+C.mu+';line-height:1.65;border-top:1px solid '+C.li+';padding-top:10px">'
+    + '<strong style="color:'+C.mi+'">Note:</strong> Interest is calculated on an amortising basis, not straight-line. '
+    + 'Year 1 interest ('+ff(d.y1i)+') is slightly higher than Year 2 ('+ff(d.y2i)+') as the loan balance reduces each month. '
+    + 'Total 2-year interest cost: <strong>'+ff(d.ti)+'</strong>.</div></div>'
+    + pf() + '</div>';
+
+  // ── PAGE 3: YOUR NUMBERS ─────────────────────────────────────────────────
+  var scenarios = [
+    {label:'Conservative', rate:conRate, arb:conArb, mo:conMo, ny:conNy, inst:'SGS Bonds, T-Bills'},
+    {label:'Base Case',    rate:S.dr,    arb:d.ta,   mo:d.phmo, ny:d.ny, inst:'DBS Bond / Structured Deposits'},
+    {label:'Optimistic',   rate:optRate, arb:optArb, mo:optMo,  ny:optNy, inst:'Balanced Fixed Income'},
+  ];
+  var p3 = '<div class="rp">'
+    + ph()
+    + stag('Y O U R &nbsp; N U M B E R S')
+    + shd('PMT Arbitrage Analysis')
+    + '<div style="text-align:center;font-size:12px;font-weight:600;color:'+C.mi+';letter-spacing:0.05em;margin-bottom:14px">'
+    + 'Borrow @ '+S.lr.toFixed(2)+'% &nbsp;&nbsp; Earn @ '+S.dr.toFixed(1)+'% &nbsp;&nbsp;'
+    + '<span style="color:'+C.or+'">+'+spread.toFixed(2)+'% spread</span></div>'
+    + '<div style="text-align:center;margin-bottom:8px">'
+    + '<div style="font-size:48px;font-weight:800;color:'+(d.pos?C.or:C.re)+';letter-spacing:-0.02em;line-height:1">'+(d.pos?'+':'')+ff(d.ta)+'</div>'
+    + '<div style="font-size:12px;color:'+C.mi+';margin-top:6px;margin-bottom:20px">'+ff(d.phmo)+'/month &nbsp;·&nbsp; Net yield '+d.ny.toFixed(2)+'% p.a. on deployed capital &nbsp;·&nbsp; No tenant, no vacancy, no agent</div>'
+    + '</div>'
+    + '<div style="font-size:9px;font-weight:700;color:'+C.mu+';text-transform:uppercase;letter-spacing:0.16em;margin-bottom:10px;text-align:center">S C E N A R I O &nbsp; C O M P A R I S O N</div>'
+    + '<div class="sc-grid" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px">'
+    + scenarios.map(function(sc,i) {
+        var isBase = i===1;
+        return '<div style="border:2px solid '+(isBase?C.or:C.li)+';border-radius:10px;padding:14px 16px;background:'+(isBase?C.orL:C.wh)+'">'
+          +'<div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:'+(isBase?C.or:C.mu)+';margin-bottom:6px">'+sc.label+'</div>'
+          +'<div style="font-size:11px;font-weight:600;color:'+C.mi+';margin-bottom:2px">'+sc.rate.toFixed(1)+'% return</div>'
+          +'<div style="font-size:9.5px;color:'+C.mu+';font-style:italic;margin-bottom:10px">'+sc.inst+'</div>'
+          +'<div style="font-size:22px;font-weight:800;color:'+(sc.arb>=0?C.or:C.re)+';line-height:1;margin-bottom:4px">'+(sc.arb>=0?'+':'')+ff(sc.arb)+'</div>'
+          +'<div style="font-size:11px;color:'+C.mi+';font-weight:600;margin-bottom:3px">'+ff(sc.mo)+'/month</div>'
+          +'<div style="font-size:10px;color:'+C.mu+'">Net yield: '+sc.ny.toFixed(2)+'% p.a.</div></div>';
+      }).join('')
+    + '</div>'
+    + '<div style="background:'+C.teL+';border-radius:8px;border-left:3px solid '+C.te+';padding:11px 14px;font-size:10.5px;color:#2C5F6A;line-height:1.65;margin-bottom:14px">'
+    + '<strong>Key insight:</strong> Even in the conservative scenario ('+conRate.toFixed(1)+'% return), the spread over your '+S.lr.toFixed(2)+'% borrowing cost generates positive phantom rent. '
+    + 'The base case uses a DBS Bond-style instrument at '+S.dr.toFixed(1)+'% — a concrete, available option today.</div>'
+    + '<div style="font-size:9px;font-weight:700;color:'+C.mu+';text-transform:uppercase;letter-spacing:0.16em;margin-bottom:10px;text-align:center">Y E A R - B Y - Y E A R &nbsp; B R E A K D O W N</div>'
+    + '<table style="width:100%;border-collapse:collapse;font-size:12px">'
+    + '<thead><tr style="background:'+C.or+'">'
+    + ['Period','Interest Cost','Returns Earned','Net Arbitrage'].map(function(h,i){
+        return '<th style="padding:9px 14px;text-align:'+(i===0?'left':'right')+';font-size:9px;font-weight:700;color:#fff;text-transform:uppercase;letter-spacing:0.07em">'+h+'</th>';
+      }).join('')
+    + '</tr></thead><tbody>'
+    + [
+        {p:'Year 1 (Months 1–12)',  i:d.y1i, r:d.ar,  a:d.ar-d.y1i},
+        {p:'Year 2 (Months 13–24)', i:d.y2i, r:d.ar,  a:d.ar-d.y2i},
+        {p:'Total — 2 Years',       i:d.ti,  r:d.tr,  a:d.ta},
+      ].map(function(r,i) {
+        var tot = i===2;
+        return '<tr style="background:'+(tot?C.or+'10':i%2===0?C.bg:C.wh)+';border-bottom:'+(tot?'none':'1px solid '+C.li)+'">'
+          +'<td style="padding:10px 14px;font-weight:'+(tot?800:600)+';color:'+(tot?C.or:C.dk)+'">'+r.p+'</td>'
+          +'<td style="padding:10px 14px;text-align:right;color:'+C.re+';font-weight:600">('+ff(r.i)+')</td>'
+          +'<td style="padding:10px 14px;text-align:right;color:'+C.gr+';font-weight:600">'+ff(r.r)+'</td>'
+          +'<td style="padding:10px 14px;text-align:right;font-weight:'+(tot?800:700)+';color:'+(r.a>=0?C.or:C.re)+'">'+(r.a>=0?'+':'')+ff(r.a)+'</td></tr>';
+      }).join('')
+    + '</tbody></table>'
+    + pf() + '</div>';
+
+  // ── PAGE 4: WHAT'S NEXT ───────────────────────────────────────────────────
+  var nextSteps = [
+    ['Review this document at your own pace.',
+     "Share it with your spouse or family if helpful. There's no pressure and no deadline on your end."],
+    ['Confirm if you\'d like to proceed with a bank comparison.',
+     'Dr. U-Jin will compare rates across 16 banks to find the best fixed-rate package for your profile.'],
+    ['Receive your personalised loan comparison.',
+     'A detailed side-by-side of 2–3 best-fit packages, including monthly repayments, lock-in periods, and clawback terms.'],
+    ['Decide and proceed — or don\'t.',
+     "If the numbers work, we handle the full application. If they don't, you walk away with clarity and nothing owed."],
+  ];
+  var p4 = '<div class="rp rp-last">'
+    + ph()
+    + stag("W H A T ' S &nbsp; N E X T")
+    + shd('Your Recommended Path Forward')
+    + '<div style="background:'+C.grL+';border:1px solid '+C.gr+'35;border-radius:10px;padding:14px 18px;margin-bottom:18px;display:flex;gap:10px;align-items:flex-start">'
+    + '<span style="font-size:17px;line-height:1.1;color:'+C.gr+'">✓</span>'
+    + '<div><div style="font-size:12px;font-weight:800;color:'+C.gr+';margin-bottom:4px">Your Numbers Work</div>'
+    + '<div style="font-size:11px;color:#1B5E20;line-height:1.6">Based on today\'s analysis, your property profile supports a PMT strategy.<br>'
+    + 'Projected monthly phantom rent: <strong>'+ff(d.phmo)+'</strong> &nbsp;|&nbsp; Annual: <strong>'+ff(d.ta/2)+'</strong></div></div></div>'
+    + '<div style="font-size:9px;font-weight:700;color:'+C.mu+';text-transform:uppercase;letter-spacing:0.16em;margin-bottom:12px">N E X T &nbsp; S T E P S</div>'
+    + '<div style="display:flex;flex-direction:column;gap:11px;margin-bottom:18px">'
+    + nextSteps.map(function(s,i) {
+        return '<div style="display:flex;gap:12px;align-items:flex-start">'
+          +'<div style="width:24px;height:24px;border-radius:50%;background:'+C.or+';color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px">'+(i+1)+'</div>'
+          +'<div><div style="font-size:12px;font-weight:700;color:'+C.dk+';margin-bottom:2px">'+s[0]+'</div>'
+          +'<div style="font-size:11px;color:'+C.mu+';line-height:1.55">'+s[1]+'</div></div></div>';
+      }).join('')
+    + '</div>'
+    + '<div style="background:'+C.orL+';border-radius:8px;border-left:3px solid '+C.or+';padding:11px 14px;font-size:10.5px;color:#7F3F00;line-height:1.65;margin-bottom:18px">'
+    + '<strong>Timing note:</strong> Fixed rates have settled back into an attractive range with spreads of 2–5% available again. '
+    + 'However, rates have crept up 40 basis points over the last two quarters. '
+    + "Earlier action captures a wider spread — but this is your decision, on your timeline.</div>"
+    + '<div class="rp-twocol" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px">'
+    + '<div style="background:'+C.bg+';border-radius:10px;border:1px solid '+C.li+';padding:16px">'
+    + '<div style="font-size:9px;font-weight:700;color:'+C.mu+';text-transform:uppercase;letter-spacing:0.09em;margin-bottom:10px">Your Consultant</div>'
+    + '<div style="font-size:14px;font-weight:800;color:'+C.dk+';margin-bottom:3px">Dr. U-Jin Chow</div>'
+    + '<div style="font-size:11px;color:'+C.mu+';margin-bottom:10px;line-height:1.5">MBBS · MSc Wealth Management<br>Founder, FinGroup Singapore</div>'
+    + '<div style="font-size:10px;color:'+C.mu+';line-height:1.6">This analysis is based on current market rates and the information discussed during our call. Actual figures may vary based on final bank terms and instrument selection.<br><br>'
+    + 'FinGroup provides independent advice — we represent no single bank or institution.</div></div>'
+    + '<div style="background:'+C.bg+';border-radius:10px;border:1px solid '+C.li+';padding:16px">'
+    + '<div style="font-size:9px;font-weight:700;color:'+C.mu+';text-transform:uppercase;letter-spacing:0.09em;margin-bottom:10px">What We Discussed</div>'
+    + [['Property','Residential Property'],['Market Value',ff(S.pv)],['Excess Capital',ff(d.ex)],['Projected Phantom Rent',ff(d.phmo)+'/month']]
+    .map(function(r) {
+      return '<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid '+C.li+'">'
+        +'<span style="font-size:11px;color:'+C.mu+'">'+r[0]+'</span>'
+        +'<span style="font-size:11px;font-weight:700;color:'+C.dk+'">'+r[1]+'</span></div>';
+    }).join('')
+    + '</div></div>'
+    + '<div style="border-top:1px solid '+C.li+';padding-top:14px;display:flex;justify-content:space-between;align-items:center">'
+    + '<div><div style="font-size:13px;font-weight:800;color:'+C.or+'">FinGroup Singapore</div>'
+    + '<div style="font-size:10px;color:'+C.mu+';margin-top:2px">Independent Financial Consultancy for Healthcare Professionals</div></div>'
+    + '<div style="font-size:10px;color:'+C.mu+';text-align:right">'+mo+' &nbsp;·&nbsp; Private &amp; Confidential</div>'
+    + '</div></div>';
+
+  document.getElementById('report-modal').innerHTML =
+    '<div class="rp-toolbar no-print">'
+    +'<span style="flex:1;font-size:13px;font-weight:700;color:'+C.dk+'">PMT Report — '+S.name+'</span>'
+    +'<button onclick="downloadPDF()" style="padding:9px 20px;border-radius:8px;cursor:pointer;border:none;background:'+C.or+';font-size:13px;font-weight:700;color:#fff;font-family:inherit;box-shadow:0 3px 10px '+C.or+'40">⬇ Download PDF</button>'
+    +'<button onclick="closeReport()" style="padding:9px 18px;border-radius:8px;cursor:pointer;border:2px solid '+C.li+';background:'+C.wh+';font-size:13px;font-weight:700;color:'+C.mi+';font-family:inherit">✕ Close</button>'
+    +'</div>'
+    +'<div style="padding:8px;background:#F0F0F0">'
+    + p1 + p2 + p3 + p4
+    +'</div>';
+
+  document.getElementById('report-overlay').classList.add('open');
+}
+
+function downloadPDF() {
+  var prev = document.title;
+  document.title = 'PMT Report - ' + S.name;
+  window.print();
+  document.title = prev;
+}
+
+function closeReport() {
+  document.getElementById('report-overlay').classList.remove('open');
+}
+
+document.getElementById('report-overlay').addEventListener('click', function(e) {
+  if (e.target === document.getElementById('report-overlay')) closeReport();
+});
+
+function goTo(s) {
+  if (s>=1 && s<=9) { S.step=s; render(); }
+}
+
+function renderNav() {
+  var d = calc();
+  var ca = canAdv();
+  var pills = [
+    [S.step>=1, 'Age '+S.age+' · '+d.ten+'yr tenure', C.pu],
+    [S.step>=2, fk(S.pv), C.te],
+    [S.step>=4, S.ltv+'% LTV → '+fk(d.nl), C.or],
+    [S.step>=6, 'Deploy '+fk(d.ex), C.gr],
+    [S.step>=8, 'Arb '+(d.pos?'+':'')+ff(d.ta), d.pos?C.or:C.re]
+  ];
+  document.getElementById('sum-pills').innerHTML = pills.filter(function(p){return p[0];})
+    .map(function(p){ return '<span class="spill" style="background:'+p[2]+'18;color:'+p[2]+'">'+p[1]+'</span>'; }).join('');
+
+  var btns = '';
+  if (S.step>1) btns += '<button class="nbtn nbtn-back" onclick="goTo('+(S.step-1)+')">← Back</button>';
+  if (S.step<9) {
+    btns += '<button class="nbtn'+(ca?'':' nbtn-dis')+'" onclick="'+(ca?'goTo('+(S.step+1)+')':'')+'" style="background:'+(ca?C.or:C.li)+';color:'+(ca?'#fff':C.mu)+';box-shadow:'+(ca?'0 4px 14px '+C.or+'40':'none')+'">Next: '+STEPS[S.step].label+' →</button>';
+  } else {
+    var hn = S.name.trim().length>0;
+    btns += '<button class="nbtn'+(hn?'':' nbtn-dis')+'" onclick="openReport()" style="background:'+(hn?C.or:C.li)+';color:'+(hn?'#fff':C.mu)+';box-shadow:'+(hn?'0 4px 14px '+C.or+'40':'none')+';padding:11px 24px">📄 Generate Report</button>';
+    btns += '<button class="nbtn" onclick="goTo(1)" style="border:2px solid '+C.li+';background:'+C.wh+';color:'+C.mi+'">↺ Start New</button>';
+  }
+  document.getElementById('nav-btns').innerHTML = btns;
+}
+
+function render() {
+  var d = calc();
+  var st = S.step;
+  document.getElementById('progress-bar').style.width = ((st-1)/8*100)+'%';
+
+  document.getElementById('step-dots').innerHTML = STEPS.map(function(s) {
+    var done=st>s.id, cur=st===s.id;
+    return '<div class="sdot" onclick="goTo('+s.id+')">'
+      +'<div class="sdot-circle'+(done?' done':cur?' cur':'')+'">'+(done?'✓':s.id)+'</div>'
+      +'<span class="sdot-label'+(cur?' cur':done?' done':'')+'">'+s.icon+' '+s.label+'</span></div>';
+  }).join('');
+
+  var si = STEPS[st-1];
+  document.getElementById('step-hdr').innerHTML =
+    '<div class="step-icon" style="background:'+si.color+'18;border:2px solid '+si.color+'40"><span>'+si.icon+'</span></div>'
+    +'<div><div style="font-size:11px;font-weight:600;color:'+C.mu+';text-transform:uppercase;letter-spacing:0.08em">Step '+st+' of 9</div>'
+    +'<div style="font-size:22px;font-weight:800;color:'+C.dk+';letter-spacing:-0.01em">'+si.label+'</div></div>';
+
+  var builders = [null, s1, s2, s3, s4, s5, s6, s7, s8, s9];
+  document.getElementById('step-body').innerHTML = builders[st](d);
+
+  renderNav();
+}
+
+render();
+</script>
+</body>
+</html>
